@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CargoIntegrator RFQ — Rate Request Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#D6E0FF;--surface:#FFFFFF;--surface2:#E4EAFF;--border:#B0C0F0;
+  --accent:#2451C8;--accent-bg:#DCE6FF;--accent-border:#94AAED;
+  --accent2:#E87020;--accent2-bg:#FFE8D0;--accent2-border:#F5C090;
+  --success:#0E7C4A;--success-bg:#DCFBEA;--success-border:#6EE0A8;
+  --warn:#92400E;--warn-bg:#FEF5DC;--warn-border:#F8CC60;
+  --danger:#991B1B;--danger-bg:#FEE8E8;--danger-border:#F8AAAA;
+  --muted:#4A5580;--text:#0F1A3A;--text2:#253260;
+  --radius:12px;--radius-sm:8px;--shadow:0 2px 8px rgba(20,50,160,.13);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:linear-gradient(140deg,#A8BEFF 0%,#C4D3FF 30%,#D8CAFF 55%,#F0C8A0 80%,#F5B880 100%);background-attachment:fixed;color:var(--text);font-size:14px;line-height:1.5;min-height:100vh}
+.topbar{background:linear-gradient(90deg,#1428A0 0%,#2451C8 45%,#B84A08 100%);border-bottom:none;padding:0 24px;height:52px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 3px 16px rgba(20,40,160,.30)}
+.logo{font-size:16px;font-weight:600;letter-spacing:-.3px;color:#fff}
+.logo span{color:#FFBD80}
+.rfq-chip{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:2px 10px;font-size:12px;font-family:'DM Mono',monospace;font-weight:500}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.dirty-dot{width:7px;height:7px;border-radius:50%;background:#FFD580;display:none}
+.dirty-dot.show{display:inline-block}
+.layout{display:flex;min-height:calc(100vh - 52px)}
+.sidebar{width:210px;flex-shrink:0;padding:18px 12px;border-right:1px solid rgba(100,130,240,.25);background:linear-gradient(180deg,rgba(168,190,255,.90) 0%,rgba(245,190,130,.85) 100%);backdrop-filter:blur(8px)}
+.sidebar-label{font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);padding:0 8px;margin-bottom:5px;margin-top:4px}
+.step-item{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;cursor:pointer;margin-bottom:1px;color:var(--muted);font-size:13px;transition:all .15s;user-select:none;position:relative}
+.step-item:hover{background:rgba(255,255,255,.5)}
+.step-item.active{background:linear-gradient(90deg,rgba(220,230,255,.9),rgba(255,232,208,.9));color:var(--accent);font-weight:500;box-shadow:0 1px 6px rgba(36,81,200,.12)}
+.step-item.done{color:var(--success)}
+.step-item.done:hover{background:rgba(255,255,255,.7);color:var(--accent)}
+.step-item.locked{cursor:not-allowed;opacity:.45}
+.step-item.locked:hover{background:transparent}
+.step-num{width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;flex-shrink:0}
+.step-item.active .step-num{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent}
+.step-item.done .step-num{background:var(--success);color:#fff;border-color:var(--success)}
+.sidebar-div{height:1px;background:rgba(100,130,220,.2);margin:10px 0}
+.main{flex:1;padding:24px;overflow-y:auto;max-width:860px}
+.page{display:none}.page.active{display:block}
+.card{background:linear-gradient(135deg,rgba(255,255,255,.70) 0%,rgba(235,242,255,.65) 100%);border:1px solid rgba(180,205,255,.6);border-radius:var(--radius);padding:20px;margin-bottom:16px;box-shadow:0 4px 20px rgba(20,50,160,.10);backdrop-filter:blur(12px)}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card-title{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.fg-3{grid-template-columns:1fr 1fr 1fr}
+.fg-full{grid-column:1/-1}
+.form-group{display:flex;flex-direction:column;gap:5px}
+label{font-size:12px;font-weight:500;color:var(--muted)}
+input,select,textarea{font-family:'DM Sans',sans-serif;font-size:13px;background:rgba(240,244,255,.85);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 11px;color:var(--text);outline:none;transition:all .15s;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(36,81,200,.10)}
+textarea{min-height:68px;resize:vertical}
+.input-hint{font-size:11px;color:var(--muted);margin-top:3px}
+.tag-group{display:flex;flex-wrap:wrap;gap:6px}
+.tag{padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:rgba(240,244,255,.85);font-size:12px;cursor:pointer;color:var(--text2);transition:all .15s;user-select:none}
+.tag:hover{border-color:var(--accent);color:var(--accent);background:rgba(210,225,255,.9)}
+.tag.sel{background:linear-gradient(135deg,rgba(36,81,200,.2),rgba(100,60,200,.15));color:var(--accent);border-color:var(--accent-border);font-weight:500}
+.legs-builder{margin-top:12px;padding:14px;background:linear-gradient(135deg,rgba(210,225,255,.55),rgba(255,228,195,.50));border:1px dashed rgba(100,130,220,.4);border-radius:var(--radius-sm)}
+.legs-title{font-size:12px;font-weight:500;color:var(--muted);margin-bottom:9px}
+.leg-tag{display:flex;align-items:center;gap:5px;padding:5px 11px;border-radius:20px;border:1px solid var(--border);background:rgba(255,255,255,.75);font-size:12px;cursor:pointer;color:var(--text2);transition:all .15s;user-select:none}
+.leg-tag:hover{border-color:var(--accent);background:rgba(210,225,255,.8)}
+.leg-tag.sel{background:linear-gradient(135deg,rgba(36,81,200,.18),rgba(232,112,32,.18));border-color:var(--accent-border);color:var(--accent);font-weight:500}
+.legs-preview{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;min-height:24px}
+.leg-pill{background:linear-gradient(135deg,rgba(36,81,200,.15),rgba(232,112,32,.15));border:1px solid var(--accent-border);border-radius:20px;padding:3px 10px;color:var(--accent);font-size:12px}
+.route-grid{display:grid;grid-template-columns:1fr 36px 1fr;gap:10px;align-items:start}
+.route-arrow{display:flex;align-items:center;justify-content:center;padding-top:24px;color:var(--accent);font-size:20px;font-weight:700}
+.waypoint-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.waypoint-row input{flex:1}
+.wp-del{width:26px;height:26px;border-radius:50%;border:1px solid var(--border);background:none;cursor:pointer;color:var(--muted);font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.wp-del:hover{border-color:var(--danger);color:var(--danger);background:var(--danger-bg)}
+.add-link{font-size:12px;color:var(--accent);cursor:pointer;font-weight:500}
+.add-link:hover{text-decoration:underline}
+.doc-list{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
+.doc-row{display:flex;align-items:center;gap:10px;padding:9px 12px;background:linear-gradient(90deg,rgba(210,225,255,.5),rgba(255,228,195,.4));border:1px solid rgba(160,185,240,.5);border-radius:var(--radius-sm)}
+.doc-icon{font-size:18px;flex-shrink:0}
+.doc-info{flex:1;min-width:0}
+.doc-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-del{background:none;border:none;cursor:pointer;color:var(--muted);font-size:16px;padding:2px 6px;border-radius:4px;transition:all .15s}
+.doc-del:hover{color:var(--danger);background:var(--danger-bg)}
+.doc-type-sel{font-size:11px;padding:3px 7px;border:1px solid var(--border);border-radius:var(--radius-sm);background:rgba(255,255,255,.8);color:var(--text2);cursor:pointer;margin-top:2px;max-width:200px}
+.upload-zone{border:2px dashed rgba(100,130,220,.4);border-radius:var(--radius-sm);padding:18px;text-align:center;cursor:pointer;transition:all .15s;background:rgba(220,232,255,.35)}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(210,225,255,.55)}
+.upload-zone input[type=file]{display:none}
+.upload-icon{font-size:26px;margin-bottom:6px}
+.upload-text{font-size:12px;color:var(--muted);line-height:1.6}
+.upload-text strong{color:var(--accent)}
+.agents-toolbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.search-wrap{flex:1;min-width:150px;position:relative}
+.search-wrap input{padding-left:28px}
+.s-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:12px;pointer-events:none}
+.agents-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px;margin-bottom:12px}
+.agent-card{background:rgba(255,255,255,.78);border:1px solid rgba(160,185,240,.5);border-radius:var(--radius);padding:12px;cursor:pointer;transition:all .15s;position:relative;backdrop-filter:blur(4px)}
+.agent-card:hover{border-color:var(--accent);box-shadow:0 0 0 3px rgba(36,81,200,.12);background:rgba(220,232,255,.7)}
+.agent-card.sel{border-color:var(--accent);background:linear-gradient(135deg,rgba(210,225,255,.8),rgba(255,228,195,.5))}
+.agent-ck{position:absolute;top:9px;right:9px;width:17px;height:17px;border-radius:50%;border:1.5px solid var(--border);background:rgba(255,255,255,.8);display:flex;align-items:center;justify-content:center;font-size:9px}
+.agent-card.sel .agent-ck{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff}
+.agent-name{font-weight:600;font-size:13px;margin-bottom:2px;padding-right:22px}
+.agent-country{font-size:11px;color:var(--muted);margin-bottom:5px}
+.agent-pills{display:flex;flex-wrap:wrap;gap:3px}
+.ap{font-size:10px;background:rgba(210,225,255,.6);color:var(--accent);padding:2px 6px;border-radius:20px}
+.add-card{border:1.5px dashed rgba(100,130,220,.4);border-radius:var(--radius);padding:12px;cursor:pointer;text-align:center;color:var(--muted);font-size:13px;transition:all .15s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:90px;background:rgba(220,232,255,.3)}
+.add-card:hover{border-color:var(--accent);color:var(--accent);background:rgba(210,225,255,.55)}
+.plat-banner{background:linear-gradient(120deg,rgba(210,225,255,.75) 0%,rgba(230,220,255,.7) 50%,rgba(255,228,195,.65) 100%);border:1px solid rgba(150,175,240,.5);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px;backdrop-filter:blur(4px)}
+.plat-title{font-size:13px;font-weight:600;color:var(--accent);margin-bottom:6px}
+.plat-desc{font-size:12px;color:var(--text2);line-height:1.65;margin-bottom:12px}
+.plat-count{display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,#2451C8,#C05A10);color:#fff;border-radius:20px;padding:3px 11px;font-size:12px;font-weight:600}
+.email-hdr{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;background:linear-gradient(90deg,rgba(210,225,255,.5),rgba(255,228,195,.35));border-radius:var(--radius-sm);padding:11px;margin-bottom:11px;font-size:12px}
+.email-lbl{color:var(--muted);font-weight:500}
+.email-val{color:var(--text2)}
+.email-body{background:rgba(240,245,255,.7);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;font-size:13px;line-height:1.75;white-space:pre-wrap;outline:none;min-height:180px;max-height:340px;overflow-y:auto}
+.email-body:focus{border-color:var(--accent);background:rgba(255,255,255,.9)}
+.load-row{display:flex;align-items:center;gap:10px;padding:28px;justify-content:center;color:var(--muted);font-size:13px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:bl 1.2s infinite}
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,60%,100%{opacity:.15}30%{opacity:1}}
+.send-rows{display:flex;flex-direction:column;gap:7px}
+.send-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid rgba(160,185,240,.5);border-radius:var(--radius-sm);font-size:13px;transition:all .3s;background:rgba(255,255,255,.7)}
+.send-row.pending{opacity:.6}
+.send-row.sending{border-color:#F59E0B;background:linear-gradient(90deg,rgba(255,245,210,.8),rgba(255,230,180,.7))}
+.send-row.sent{border-color:var(--success-border);background:linear-gradient(90deg,rgba(220,250,235,.8),rgba(200,245,225,.7))}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--border);flex-shrink:0;transition:all .3s}
+.send-row.sending .sdot{background:#F59E0B;animation:bl 1s infinite}
+.send-row.sent .sdot{background:var(--success)}
+.stag{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--surface2);color:var(--muted);margin-left:auto}
+.send-row.sent .stag{background:var(--success-bg);color:var(--success)}
+.send-row.sending .stag{background:var(--warn-bg);color:var(--warn)}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:18px}
+.stat{background:linear-gradient(135deg,rgba(255,255,255,.82),rgba(230,238,255,.65));border:1px solid rgba(160,185,240,.5);border-radius:var(--radius);padding:14px;text-align:center;box-shadow:0 4px 16px rgba(20,50,160,.10);backdrop-filter:blur(6px)}
+.stat-val{font-size:26px;font-weight:600;line-height:1;margin-bottom:4px;font-family:'DM Mono',monospace}
+.stat-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:11px;font-weight:600;color:var(--muted);text-align:left;padding:9px 11px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+td{padding:10px 11px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr.best-r{background:#FFFBEB}
+tr.best-r td:first-child{border-left:3px solid #F59E0B}
+tr.plat-r{background:var(--accent-bg)}
+tr.plat-r td:first-child{border-left:3px solid var(--accent)}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.b-best{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-border)}
+.b-good{background:var(--success-bg);color:var(--success);border:1px solid var(--success-border)}
+.b-avg{background:var(--accent-bg);color:var(--accent);border:1px solid var(--accent-border)}
+.b-wait{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+.price-big{font-size:15px;font-weight:600;font-family:'DM Mono',monospace}
+.info-box{background:var(--accent-bg);border:1px solid var(--accent-border);border-radius:var(--radius-sm);padding:10px 14px;font-size:12px;color:var(--accent);margin-bottom:13px;line-height:1.65}
+.btn{padding:8px 17px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;color:var(--text);transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--surface2)}
+.btn-primary{background:linear-gradient(135deg,#2451C8 0%,#1A3FA0 100%);color:#fff;border-color:#2451C8}
+.btn-primary:hover{background:linear-gradient(135deg,#1A3FA0 0%,#122E7A 100%)}
+.btn-success{background:linear-gradient(135deg,#0E7C4A 0%,#0A5E38 100%);color:#fff;border-color:#0E7C4A}
+.btn-success:hover{background:linear-gradient(135deg,#0A5E38 0%,#074528 100%)}
+.btn-warn{background:linear-gradient(135deg,#FFF8ED,#FFF3E8);color:var(--accent2);border-color:var(--accent2-border)}
+.btn-warn:hover{background:linear-gradient(135deg,#FFF3E8,#FFE8D0)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-row{display:flex;align-items:center;gap:9px;margin-top:18px;flex-wrap:wrap}
+.spacer{flex:1}
+.rfq-bar{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:11px 16px;background:linear-gradient(90deg,#EBF0FF,#FFF3E8);border:1px solid var(--border);border-radius:var(--radius-sm);box-shadow:0 2px 8px rgba(36,81,200,.08)}
+.rfq-lbl{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;flex-shrink:0}
+.rfq-input{font-family:'DM Mono',monospace;font-size:16px;font-weight:600;border:none;background:transparent;color:var(--accent);outline:none;flex:1;min-width:0}
+.rfq-auto{font-size:11px;color:var(--accent2);cursor:pointer;flex-shrink:0;font-weight:500}
+.rfq-auto:hover{text-decoration:underline}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.32);z-index:300;display:none;align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{background:var(--surface);border-radius:var(--radius);padding:22px;width:400px;max-width:calc(100vw - 32px);box-shadow:0 8px 32px rgba(0,0,0,.14)}
+.modal-title{font-size:15px;font-weight:600;margin-bottom:15px;display:flex;align-items:center;justify-content:space-between}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--muted);line-height:1}
+.modal-close:hover{color:var(--text)}
+.toast{position:fixed;bottom:22px;right:22px;background:var(--text);color:#fff;border-radius:var(--radius-sm);padding:9px 16px;font-size:13px;z-index:999;opacity:0;transform:translateY(6px);transition:all .22s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+.multisel-wrap{position:relative}
+.multisel-box{min-height:40px;background:rgba(240,244,255,.85);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 32px 6px 8px;cursor:pointer;display:flex;align-items:flex-start;flex-wrap:wrap;gap:5px;transition:all .15s;position:relative}
+.multisel-box:hover,.multisel-box.open{border-color:var(--accent);box-shadow:0 0 0 3px rgba(36,81,200,.10)}
+.multisel-arrow{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:12px;transition:transform .2s;pointer-events:none}
+.multisel-arrow.open{transform:translateY(-50%) rotate(180deg)}
+.multisel-placeholder{font-size:13px;color:var(--muted);padding:2px 3px}
+.multisel-chip{background:linear-gradient(135deg,var(--accent-bg),#EEF5FF);border:1px solid var(--accent-border);color:var(--accent);border-radius:20px;padding:2px 8px 2px 10px;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.chip-del{cursor:pointer;color:var(--accent);font-size:14px;line-height:1;opacity:.7}
+.chip-del:hover{opacity:1}
+.multisel-dropdown{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid var(--accent-border);border-radius:var(--radius-sm);box-shadow:0 8px 24px rgba(36,81,200,.15);z-index:50;overflow:hidden;max-height:280px;overflow-y:auto}
+.multisel-opt{padding:9px 14px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .12s;color:var(--text2)}
+.multisel-opt:hover{background:var(--accent-bg)}
+.multisel-opt.sel{background:linear-gradient(90deg,var(--accent-bg),#F0F4FF);color:var(--accent);font-weight:500}
+.multisel-ck{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0;color:transparent;transition:all .15s}
+.multisel-opt.sel .multisel-ck{background:var(--accent);border-color:var(--accent);color:#fff}
+@media(max-width:680px){.sidebar{display:none}.form-grid{grid-template-columns:1fr}.stats-grid{grid-template-columns:1fr 1fr}}
+.datepicker-wrap{display:flex;gap:6px}
+.datepicker-wrap select{flex:1;min-width:0;padding:8px 6px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">Cargo<span>Integrator</span> <span style="font-weight:400;font-size:13px;opacity:.75">RFQ</span></div>
+  <div class="rfq-chip" id="rfq-chip" style="display:none"></div>
+  <div class="topbar-right">
+    <div class="dirty-dot" id="dirty-dot" title="Unsaved changes"></div>
+    <button class="btn btn-warn" onclick="saveDraft()" style="padding:5px 13px;font-size:12px">💾 Save Draft</button>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-label">Request</div>
+    <div class="step-item active" id="si-1" onclick="tryGoStep(1)"><div class="step-num">1</div>Parameters</div>
+    <div class="step-item" id="si-2" onclick="tryGoStep(2)"><div class="step-num">2</div>Route</div>
+    <div class="step-item" id="si-3" onclick="tryGoStep(3)"><div class="step-num">3</div>Cargo & Services</div>
+    <div class="step-item" id="si-4" onclick="tryGoStep(4)"><div class="step-num">4</div>Documents</div>
+    <div class="sidebar-div"></div>
+    <div class="sidebar-label">Process</div>
+    <div class="step-item" id="si-5" onclick="tryGoStep(5)"><div class="step-num">5</div>Select Agents</div>
+    <div class="step-item" id="si-6" onclick="tryGoStep(6)"><div class="step-num">6</div>RFQ Letter</div>
+    <div class="step-item" id="si-7" onclick="tryGoStep(7)"><div class="step-num">7</div>Sending</div>
+    <div class="step-item" id="si-8" onclick="tryGoStep(8)"><div class="step-num">8</div>Results</div>
+  </div>
+
+  <div class="main">
+
+    <!-- PAGE 1 -->
+    <div class="page active" id="page-1">
+      <div class="rfq-bar">
+        <span class="rfq-lbl">RFQ No.</span>
+        <input class="rfq-input" id="rfq-number" placeholder="RFQ-20250101-001" oninput="onRfqInput()">
+        <span class="rfq-auto" onclick="autoRfq()">Auto ↻</span>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Mode of Transport</div></div>
+        <div class="tag-group" id="mode-tags">
+          <div class="tag" data-mode="sea-fcl" onclick="toggleMode(this)">🚢 FCL</div>
+          <div class="tag" data-mode="sea-lcl" onclick="toggleMode(this)">🚢 LCL</div>
+          <div class="tag" data-mode="air" onclick="toggleMode(this)">✈️ Air</div>
+          <div class="tag" data-mode="road-ftl" onclick="toggleMode(this)">🚛 FTL</div>
+          <div class="tag" data-mode="road-ltl" onclick="toggleMode(this)">🚛 LTL</div>
+          <div class="tag" data-mode="rail" onclick="toggleMode(this)">🚂 Rail</div>
+          <div class="tag" data-mode="multi" onclick="toggleMode(this)">🔀 Multimodal</div>
+        </div>
+        <div class="legs-builder" id="legs-builder" style="display:none">
+          <div class="legs-title">Multimodal legs — select combination:</div>
+          <div class="tag-group">
+            <div class="leg-tag" data-leg="sea" onclick="toggleLeg(this)">🚢 Sea</div>
+            <div class="leg-tag" data-leg="air" onclick="toggleLeg(this)">✈️ Air</div>
+            <div class="leg-tag" data-leg="rail" onclick="toggleLeg(this)">🚂 Rail</div>
+            <div class="leg-tag" data-leg="road" onclick="toggleLeg(this)">🚛 Road</div>
+            <div class="leg-tag" data-leg="barge" onclick="toggleLeg(this)">⛵ Barge</div>
+          </div>
+          <div class="legs-preview" id="legs-preview"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">General Parameters</div></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Incoterms</label>
+            <select id="f-inco" onchange="markDirty()">
+              <option value="">Not selected</option>
+              <option>EXW</option><option>FCA</option><option>FOB</option><option>CFR</option>
+              <option>CIF</option><option>DAP</option><option>DDP</option><option>FAS</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Cargo Ready Date</label>
+            <div class="datepicker-wrap" id="dp-date-wrap"></div>
+            <input type="hidden" id="f-date" onchange="markDirty()">
+          </div>
+          <div class="form-group">
+            <label>Desired Delivery Date</label>
+            <div class="datepicker-wrap" id="dp-deadline-wrap"></div>
+            <input type="hidden" id="f-deadline" onchange="markDirty()">
+          </div>
+          <div class="form-group fg-full">
+            <label>Request Notes</label>
+            <textarea id="f-notes" oninput="markDirty()" placeholder="Priority, alternative options..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="goStep(2)">Next: Route →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 2 -->
+    <div class="page" id="page-2">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Countries</div></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Country of Origin</label>
+            <select id="f-country-from" onchange="markDirty()">
+              <option value="">Select country...</option>
+              <option>China</option><option>Germany</option><option>Netherlands</option><option>Turkey</option>
+              <option>UAE</option><option>South Korea</option><option>Finland</option>
+              <option>Kazakhstan</option><option>Russia</option><option>Hong Kong</option>
+              <option>Japan</option><option>India</option><option>USA</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Country of Destination</label>
+            <select id="f-country-to" onchange="markDirty()">
+              <option value="">Select country...</option>
+              <option>Russia</option><option>China</option><option>Germany</option><option>Netherlands</option>
+              <option>Turkey</option><option>UAE</option><option>Kazakhstan</option>
+              <option>Belarus</option><option>Poland</option><option>USA</option><option>Other</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Origin & Destination Points</div></div>
+        <div class="route-grid">
+          <div>
+            <div class="form-group">
+              <label>Origin Point</label>
+              <input type="text" id="f-origin" placeholder="Port, city, warehouse..." oninput="markDirty()">
+              <span class="input-hint">e.g. Shanghai port (CNSHA)</span>
+            </div>
+          </div>
+          <div class="route-arrow">→</div>
+          <div>
+            <div class="form-group">
+              <label>Destination Point</label>
+              <input type="text" id="f-dest" placeholder="Port, city, warehouse..." oninput="markDirty()">
+              <span class="input-hint">e.g. Novorossiysk port (RUNVS)</span>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:16px">
+          <div style="font-size:12px;font-weight:500;color:var(--muted);margin-bottom:8px">Intermediate points / transit ports</div>
+          <div id="wp-list"></div>
+          <span class="add-link" onclick="addWp()">+ Add point</span>
+          <div class="input-hint" style="margin-top:5px">Specify exact port if routing matters (e.g. Novorossiysk only)</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="goStep(1)">← Back</button>
+        <button class="btn btn-primary" onclick="goStep(3)">Next: Cargo →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 3 -->
+    <div class="page" id="page-3">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Cargo Parameters</div></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Cargo Description (local)</label>
+            <input type="text" id="f-cargo" placeholder="Industrial equipment" oninput="markDirty()">
+          </div>
+          <div class="form-group">
+            <label>Cargo Description (English)</label>
+            <input type="text" id="f-cargo-en" placeholder="Industrial equipment" oninput="markDirty()">
+          </div>
+          <div class="form-group">
+            <label>HS Code</label>
+            <input type="text" id="f-hs" placeholder="8457.10.10" oninput="markDirty()">
+          </div>
+          <div class="form-group fg-full">
+            <label>Cargo Value</label>
+            <div style="display:flex;gap:8px">
+              <input type="number" id="f-val" placeholder="150 000" oninput="markDirty()" style="flex:1">
+              <select id="f-curr" onchange="markDirty()" style="width:90px;flex-shrink:0">
+                <option>USD</option><option>EUR</option><option>CNY</option><option>RUB</option><option>GBP</option><option>AED</option><option>KZT</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Gross Weight (kg)</label>
+            <input type="number" id="f-weight" placeholder="25000" oninput="markDirty()">
+          </div>
+          <div class="form-group">
+            <label>Volume (m³)</label>
+            <input type="number" id="f-vol" placeholder="60" oninput="markDirty()">
+          </div>
+          <div class="form-group">
+            <label>Number of Packages</label>
+            <input type="text" id="f-pcs" placeholder="5 boxes / pallets" oninput="markDirty()">
+          </div>
+          <div class="form-group">
+            <label>Dimensions (L × W × H, cm)</label>
+            <input type="text" id="f-dims" placeholder="200 × 120 × 150" oninput="markDirty()">
+          </div>
+          <div class="form-group fg-full">
+            <label>Special Handling Requirements</label>
+            <textarea id="f-special" oninput="markDirty()" placeholder="Non-stackable, fragile, hazardous, temperature control..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Additional Services</div></div>
+        <div class="multisel-wrap" id="svc-wrap">
+          <div class="multisel-box" id="svc-box" onclick="toggleSvcDropdown(event)">
+            <div class="multisel-chips" id="svc-chips"><span class="multisel-placeholder">Select services...</span></div>
+            <div class="multisel-arrow" id="svc-arrow">▾</div>
+          </div>
+          <div class="multisel-dropdown" id="svc-dropdown" style="display:none">
+            <div class="multisel-opt" data-val="Cargo Insurance" onclick="toggleSvc(this)"><span class="multisel-ck">✓</span>Cargo Insurance</div>
+            <div class="multisel-opt" data-val="Customs (export)" onclick="toggleSvc(this)"><span class="multisel-ck">✓</span>Customs (export)</div>
+            <div class="multisel-opt" data-val="Customs (import)" onclick="toggleSvc(this)"><span class="multisel-ck">✓</span>Customs (import)</div>
+            <div class="multisel-opt" data-val="Certificate of Origin" onclick="toggleSvc(this)"><span class="multisel-ck">✓</span>Certificate of Origin</div>
+            <div class="multisel-opt" data-val="Fumigation" onclick="toggleSvc(this)"><span class="multisel-ck">✓</span>Fumigation</div>
+            <div class="multisel-opt" data-val="Last-mile Delivery" onclick="toggleSvc(this)"><span class="multisel-ck">✓</span>Last-mile Delivery</div>
+            <div class="multisel-opt" data-val="Loading & Unloading" onclick="toggleSvc(this)"><span class="multisel-ck">✓</span>Loading & Unloading</div>
+            <div class="multisel-opt" data-val="Warehouse Storage" onclick="toggleSvc(this)"><span class="multisel-ck">✓</span>Warehouse Storage</div>
+            <div class="multisel-opt" data-val="Oversized Cargo Escort" onclick="toggleSvc(this)"><span class="multisel-ck">✓</span>Oversized Cargo Escort</div>
+            <div class="multisel-opt" data-val="Quarantine Inspection" onclick="toggleSvc(this)"><span class="multisel-ck">✓</span>Quarantine Inspection</div>
+            <div class="multisel-opt" data-val="Packaging & Labelling" onclick="toggleSvc(this)"><span class="multisel-ck">✓</span>Packaging & Labelling</div>
+          </div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="goStep(2)">← Back</button>
+        <button class="btn btn-primary" onclick="goStep(4)">Next: Documents →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 4 -->
+    <div class="page" id="page-4">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Documents</div></div>
+        <div class="doc-list" id="doc-list"></div>
+        <div class="upload-zone" onclick="document.getElementById('file-inp').click()" ondragover="ev.preventDefault();this.classList.add('drag')" ondrop="handleDrop(event)" ondragleave="this.classList.remove('drag')">
+          <input type="file" id="file-inp" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" onchange="addFiles(event,'doc')">
+          <div class="upload-icon">📎</div>
+          <div class="upload-text"><strong>Click</strong> or drag files here<br>PDF, Word, Excel, images</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Cargo Photos</div></div>
+        <div class="doc-list" id="photo-list"></div>
+        <div class="upload-zone" onclick="document.getElementById('photo-inp').click()">
+          <input type="file" id="photo-inp" multiple accept=".jpg,.jpeg,.png,.webp" onchange="addFiles(event,'photo')">
+          <div class="upload-icon">📷</div>
+          <div class="upload-text"><strong>Add Photos</strong><br>JPG, PNG — recommended for non-standard cargo</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="goStep(3)">← Back</button>
+        <button class="btn btn-primary" onclick="goStep(5)">Next: Agents →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 5 -->
+    <div class="page" id="page-5">
+      <div class="plat-banner">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <span class="plat-count" id="plat-count">● 15 agents for this route</span>
+          <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;color:var(--accent);font-weight:500">
+            <input type="checkbox" id="use-plat" style="width:15px;height:15px;accent-color:var(--accent)" onchange="markDirty()">
+            Send request to platform agents
+          </label>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Your Agent Database</div>
+          <span id="sel-count" style="font-size:12px;color:var(--muted)"></span>
+        </div>
+        <div id="agent-autoinfo" style="display:none;background:linear-gradient(90deg,var(--accent-bg),#FFF3E8);border:1px solid var(--accent-border);border-radius:var(--radius-sm);padding:8px 13px;font-size:12px;color:var(--accent);margin-bottom:12px;font-weight:500">✦ Agents auto-selected</div>
+        <div class="agents-toolbar">
+          <div class="search-wrap">
+            <span class="s-icon">🔍</span>
+            <input type="text" id="agent-q" placeholder="Search..." oninput="filterAgents()">
+          </div>
+          <select id="agent-cf" style="font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius-sm)" onchange="filterAgents()">
+            <option value="">All countries</option>
+          </select>
+        </div>
+        <div class="agents-grid" id="agents-grid"></div>
+        <div class="add-card" onclick="openAddAgent()">
+          <div style="font-size:22px">+</div>
+          <div>Add agent / enter any email</div>
+          <div style="font-size:11px;color:var(--muted)">Send request to any address</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="goStep(4)">← Back</button>
+        <button class="btn btn-primary" onclick="goStep(6)">Generate Letter →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 6 -->
+    <div class="page" id="page-6">
+      <div class="card">
+        <div class="card-header"><div class="card-title">RFQ Letter</div></div>
+        <div class="info-box">Letter generated automatically. Click text to edit before sending.</div>
+        <div id="em-loading" class="load-row"><div class="dot"></div><div class="dot"></div><div class="dot"></div><span>Generating letter...</span></div>
+        <div id="em-content" style="display:none">
+          <div class="email-hdr">
+            <span class="email-lbl">To:</span><span class="email-val" id="em-to">—</span>
+            <span class="email-lbl">Subject:</span><span class="email-val" id="em-subj">—</span>
+            <span class="email-lbl">RFQ No.:</span><span class="email-val" id="em-rfq">—</span>
+          </div>
+          <div class="email-body" id="em-body" contenteditable="true"></div>
+          <div class="input-hint" style="margin-top:7px">Click text to edit · Each agent receives a separate letter</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="goStep(5)">← Back</button>
+        <button class="btn btn-primary" id="btn-to7" onclick="goStep(7)" disabled>To Sending →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 7 -->
+    <div class="page" id="page-7">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Sending Requests</div></div>
+        <div class="info-box" id="send-info"></div>
+        <div class="send-rows" id="send-rows"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="goStep(6)">← Back</button>
+        <button class="btn btn-success" id="btn-send" onclick="sendAll()">📤 Send All Letters</button>
+        <button class="btn btn-primary" id="btn-to8" style="display:none" onclick="goStep(8)">View Results →</button>
+      </div>
+    </div>
+
+    <!-- PAGE 8 -->
+    <div class="page" id="page-8">
+      <div class="stats-grid">
+        <div class="stat"><div class="stat-val" id="st-s" style="color:var(--text)">0</div><div class="stat-lbl">Sent</div></div>
+        <div class="stat"><div class="stat-val" id="st-a" style="color:var(--success)">0</div><div class="stat-lbl">Replied</div></div>
+        <div class="stat"><div class="stat-val" id="st-p" style="color:#B45309">0</div><div class="stat-lbl">Pending</div></div>
+        <div class="stat"><div class="stat-val" id="st-r" style="color:var(--muted)">0%</div><div class="stat-lbl">Response Rate</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Agent Offers</div></div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr>
+              <th>Agent</th><th>Country</th><th>Rate</th><th>Transit</th><th>Carrier</th><th>Terms</th><th>Score</th>
+            </tr></thead>
+            <tbody id="res-body"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:10px;font-size:11px;color:var(--muted)">🟡 Yellow — best offer &nbsp;·&nbsp; 🔵 Blue — platform agent (anonymous)</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="addSimResp()">+ Simulate New Response</button>
+        <span class="spacer"></span>
+        <button class="btn btn-primary" onclick="resetAll()">New Request</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Add Agent Modal -->
+<div class="modal-bg" id="modal-add">
+  <div class="modal">
+    <div class="modal-title">
+      Add Agent to Mailing List
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="form-group" style="margin-bottom:11px">
+      <label>Company Name</label>
+      <input type="text" id="na-name" placeholder="Company or contact name">
+    </div>
+    <div class="form-group" style="margin-bottom:11px">
+      <label>Email *</label>
+      <input type="email" id="na-email" placeholder="agent@example.com">
+    </div>
+    <div class="form-group" style="margin-bottom:11px">
+      <label>Country</label>
+      <select id="na-country">
+        <option value="">Not specified</option>
+        <option>China</option><option>Germany</option><option>Netherlands</option><option>Turkey</option>
+        <option>UAE</option><option>Russia</option><option>Finland</option><option>Kazakhstan</option>
+        <option>South Korea</option><option>Hong Kong</option><option>Other</option>
+      </select>
+    </div>
+    <div style="display:flex;align-items:center;gap:7px;margin-bottom:16px">
+      <input type="checkbox" id="na-save" style="accent-color:var(--accent)">
+      <label for="na-save" style="font-size:12px;cursor:pointer;color:var(--text2)">Save to agent database</label>
+    </div>
+    <div class="btn-row" style="margin-top:0">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmAddAgent()">Add to Mailing</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────
+// ── AGENT TEMPLATES BY COUNTRY ────────────────────────────────────────
+const AGENT_TEMPLATES = {
+  "China":      [{name:"Sinofreight Co.",email:"rfq@sinofreight.cn",city:"Shanghai"},{name:"ChinaTrans Ltd.",email:"rates@chinatrans.cn",city:"Shenzhen"},{name:"Dragon Cargo Co.",email:"rfq@dragoncargo.cn",city:"Guangzhou"},{name:"SinoLink Logistics",email:"info@sinolink.cn",city:"Ningbo"},{name:"PearlRiver Freight",email:"tender@prfreight.cn",city:"Tianjin"}],
+  "Russia":     [{name:"Trans-Vostok",email:"rfq@transvostok.ru",city:"Vladivostok"},{name:"RusLogistic",email:"rates@ruslogistic.ru",city:"Moscow"},{name:"NorthSeaRoute",email:"rfq@sevmorput.ru",city:"St. Petersburg"},{name:"SouthTrans",email:"info@jugtrans.ru",city:"Novorossiysk"},{name:"VostokFreight",email:"rfq@vostokfreight.ru",city:"Yekaterinburg"}],
+  "Germany":   [{name:"Freight Masters GmbH",email:"rfq@fmasters.de",city:"Hamburg"},{name:"EuroLogix GmbH",email:"rates@eurologix.de",city:"Bremen"},{name:"NordFreight AG",email:"rfq@nordfreight.de",city:"Dusseldorf"},{name:"Rhine Cargo GmbH",email:"info@rhinecargo.de",city:"Frankfurt"},{name:"Baltic Trans GmbH",email:"tender@baltictrans.de",city:"Lubeck"}],
+  "Netherlands": [{name:"EuroFreight BV",email:"rfq@eurofreight.nl",city:"Rotterdam"},{name:"PortLogix BV",email:"rates@portlogix.nl",city:"Amsterdam"},{name:"Delta Cargo NV",email:"rfq@deltacargo.nl",city:"Rotterdam"},{name:"Maas Shipping BV",email:"info@maasship.nl",city:"Flushing"}],
+  "Turkey":     [{name:"BlackSea Logistics",email:"rfq@blacksea.tr",city:"Istanbul"},{name:"TurkFreight A.Ş.",email:"rates@turkfreight.tr",city:"Mersin"},{name:"Bosphorus Cargo",email:"rfq@bosphorus.tr",city:"Istanbul"},{name:"AnadoluTrans",email:"info@anadolutrans.tr",city:"Izmir"}],
+  "UAE":        [{name:"Gulf Cargo LLC",email:"rfq@gulfcargo.ae",city:"Dubai"},{name:"Emirates Freight",email:"rates@emiratesfreight.ae",city:"Abu Dhabi"},{name:"Jebel Ali Trans",email:"rfq@jafreight.ae",city:"Jebel Ali"},{name:"MiddleEast Logix",email:"info@melogix.ae",city:"Sharjah"}],
+  "South Korea":[{name:"Pacific Route Ltd",email:"rfq@pacificroute.kr",city:"Busan"},{name:"KoreaFreight Co.",email:"rates@koreafreight.kr",city:"Incheon"},{name:"Busan Cargo Ltd",email:"rfq@busancargo.kr",city:"Busan"},{name:"HanjinTrans",email:"info@hanjintrans.kr",city:"Seoul"}],
+  "Finland":  [{name:"NordTrans OY",email:"rfq@nordtrans.fi",city:"Helsinki"},{name:"FinCargo OY",email:"rates@fincargo.fi",city:"Kotka"},{name:"Baltic Freight FI",email:"rfq@balticfi.fi",city:"Turku"}],
+  "Kazakhstan":  [{name:"RailBridge CIS",email:"rfq@railbridge.kz",city:"Almaty"},{name:"KazTransLogistic",email:"rates@kaztrans.kz",city:"Nur-Sultan"},{name:"CentralAsiaTrans",email:"rfq@sattrans.kz",city:"Shymkent"}],
+  "Hong Kong":    [{name:"AirCargo Express HK",email:"rfq@aircargo.hk",city:"Hong Kong"},{name:"HK Freight Ltd",email:"rates@hkfreight.hk",city:"Hong Kong"},{name:"Pearl Delta Cargo",email:"rfq@pearldelta.hk",city:"Hong Kong"}],
+  "Japan":     [{name:"NipponFreight Co.",email:"rfq@nipponfreight.jp",city:"Tokyo"},{name:"Osaka Trans Ltd",email:"rates@osakatrans.jp",city:"Osaka"},{name:"Yokohama Cargo",email:"rfq@yokohamacargo.jp",city:"Yokohama"}],
+  "India":      [{name:"IndiaTrans Pvt.",email:"rfq@indiatrans.in",city:"Mumbai"},{name:"Chennai Cargo Co.",email:"rates@chennaicargo.in",city:"Chennai"},{name:"Delhi Freight Ltd",email:"rfq@delhifreight.in",city:"Delhi"}],
+  "USA":        [{name:"AmeriFreight Inc.",email:"rfq@amerifreight.com",city:"Los Angeles"},{name:"US Cargo LLC",email:"rates@uscargo.com",city:"New York"},{name:"Pacific Gateway",email:"rfq@pacificgw.com",city:"Seattle"}],
+  "Belarus":   [{name:"BelTrans",email:"rfq@beltrans.by",city:"Minsk"},{name:"MinskLogistic",email:"rates@mlogistic.by",city:"Minsk"}],
+  "Poland":     [{name:"PolFreight Sp.zo.o.",email:"rfq@polfreight.pl",city:"Warsaw"},{name:"GdanskTrans",email:"rates@gdansktrans.pl",city:"Gdansk"}],
+};
+
+// Fallback if country not in templates
+const DEFAULT_AGENTS = [
+  {name:"GlobalFreight Co.",email:"rfq@globalfreight.com",city:""},
+  {name:"WorldCargo Ltd.",email:"rates@worldcargo.com",city:""},
+  {name:"IntlLogix Inc.",email:"rfq@intllogix.com",city:""},
+];
+
+// Build dynamic AGENTS_DB from selected route countries
+function buildAgentsDB(fromC, toC, modes){
+  const countries=[...new Set([fromC,toC].filter(Boolean))];
+  if(!countries.length) return AGENTS_DB_STATIC;
+  let result=[];
+  let idCounter=1;
+  countries.forEach(country=>{
+    const templates=AGENT_TEMPLATES[country]||DEFAULT_AGENTS.map(a=>({...a,city:''}));
+    templates.forEach(t=>{
+      const modePool=getModesByCountry(country,modes);
+      result.push({id:idCounter++,name:t.name,email:t.email,country,city:t.city,modes:modePool});
+    });
+  });
+  return result;
+}
+
+function getModesByCountry(country,requestModes){
+  if(requestModes&&requestModes.length) return requestModes;
+  return ["sea-fcl","sea-lcl","air"];
+}
+
+// Static fallback
+const AGENTS_DB_STATIC = [
+  {id:1,name:"Sinofreight Co.",email:"rfq@sinofreight.cn",country:"China",city:"Shanghai",modes:["sea-fcl","sea-lcl","air"]},
+  {id:2,name:"NordTrans OY",email:"rfq@nordtrans.fi",country:"Finland",city:"Helsinki",modes:["sea-fcl","rail","multi"]},
+  {id:3,name:"Freight Masters GmbH",email:"quotes@fmasters.de",country:"Germany",city:"Hamburg",modes:["sea-fcl","sea-lcl","air","road-ftl"]},
+];
+
+// Current dynamic agents (rebuilt when route changes)
+let AGENTS_DB = [...AGENTS_DB_STATIC];
+
+// ── TRANSIT TIME BY MODE ──────────────────────────────────────────────
+function getTransitRange(modes, legs){
+  // legs used for multimodal
+  const allModes = modes.length ? modes : ['sea-fcl'];
+  if(allModes.includes('air')) return [1,3];
+  if(allModes.includes('multi')){
+    // multimodal: sum up legs
+    const legSet = legs.length ? legs : ['sea','rail'];
+    let min=0,max=0;
+    legSet.forEach(l=>{
+      if(l==='sea'){min+=12;max+=22;}
+      else if(l==='air'){min+=1;max+=2;}
+      else if(l==='rail'){min+=12;max+=20;}
+      else if(l==='road'){min+=3;max+=7;}
+      else if(l==='barge'){min+=5;max+=10;}
+    });
+    return [min, max];
+  }
+  if(allModes.includes('rail')) return [14,22];
+  if(allModes.includes('road-ftl')||allModes.includes('road-ltl')) return [5,14];
+  // sea FCL/LCL
+  return [18,40];
+}
+
+const MODE_NAMES = {"sea-fcl":"FCL","sea-lcl":"LCL","air":"Air","road-ftl":"Road FTL","road-ltl":"Road LTL","rail":"Rail","multi":"Multi"};
+const LEG_NAMES = {sea:"🚢 Sea",air:"✈️ Air",rail:"🚂 Rail",road:"🚛 Road",barge:"⛵ Barge"};
+const DOC_TYPES = ["Invoice","Packing List","Bill of Lading","Certificate of Origin","Technical Passport","Export Permit","Other"];
+const DOC_ICONS = {pdf:"📄",doc:"📝",docx:"📝",xls:"📊",xlsx:"📊",jpg:"🖼",jpeg:"🖼",png:"🖼"};
+
+let S = {
+  modes:[],legs:[],agents:[],waypoints:[],docs:[],photos:[],
+  customAgents:[],sentList:[],responses:[],platCount:0,alreadySent:false,dirty:false
+};
+let curStep = 1;
+
+// ── DIRTY / DRAFT ─────────────────────────────────────────────────────
+function markDirty(){ S.dirty=true; document.getElementById('dirty-dot').classList.add('show'); }
+
+function saveDraft(){
+  const fields=['rfq-number','f-inco','f-date','f-deadline','f-notes',
+    'f-country-from','f-country-to','f-origin','f-dest',
+    'f-cargo','f-cargo-en','f-hs','f-val','f-weight','f-vol','f-pcs','f-dims','f-special'];
+  const data={};
+  fields.forEach(id=>{const el=document.getElementById(id);if(el) data[id]=el.value;});
+  data.modes=S.modes; data.legs=S.legs; data.agents=S.agents;
+  data.waypoints=S.waypoints;
+  data.docs=S.docs.map(d=>({name:d.name,type:d.type}));
+  data.photos=S.photos.map(p=>({name:p.name}));
+  data.usePlat=document.getElementById('use-plat').checked;
+  try{localStorage.setItem('rfq_v2',JSON.stringify(data));} catch(e){}
+  S.dirty=false;
+  document.getElementById('dirty-dot').classList.remove('show');
+  toast('✓ Draft saved');
+}
+
+function loadDraft(){
+  try{
+    const raw=localStorage.getItem('rfq_v2');
+    if(!raw) return;
+    const d=JSON.parse(raw);
+    ['rfq-number','f-inco','f-date','f-deadline','f-notes',
+     'f-country-from','f-country-to','f-origin','f-dest',
+     'f-cargo','f-cargo-en','f-hs','f-val','f-weight','f-vol','f-pcs','f-dims','f-special'
+    ].forEach(id=>{if(d[id]!==undefined){const el=document.getElementById(id);if(el)el.value=d[id];}});
+    if(d.modes){S.modes=d.modes;document.querySelectorAll('#mode-tags .tag').forEach(t=>{t.classList.toggle('sel',S.modes.includes(t.dataset.mode));});updateMultiUI();}
+    if(d.legs){S.legs=d.legs;document.querySelectorAll('.leg-tag').forEach(t=>{t.classList.toggle('sel',S.legs.includes(t.dataset.leg));});renderLegsPreview();}
+    if(d.agents) S.agents=d.agents;
+    if(d.waypoints){S.waypoints=d.waypoints;renderWps();}
+    if(d.docs) S.docs=d.docs.map(x=>({...x,sim:true}));
+    if(d.photos) S.photos=d.photos.map(x=>({...x,sim:true}));
+    if(d.usePlat) document.getElementById('use-plat').checked=true;
+    renderDocs(); updateRfqChip();
+    // Rebuild date pickers with restored values
+    buildDatePicker('dp-date-wrap','f-date', document.getElementById('f-date').value||'');
+    buildDatePicker('dp-deadline-wrap','f-deadline', document.getElementById('f-deadline').value||'');
+    toast('Draft restored');
+  }catch(e){}
+}
+
+// ── NAV ───────────────────────────────────────────────────────────────
+let maxStep = 1; // highest step ever reached
+
+function tryGoStep(n){ goStep(n); }
+
+function goStep(n){
+  // Always ensure agents are initialised before steps that need them
+  if(n>=5 && AGENTS_DB.length===0) initAgents();
+  if(n===5) initAgents();
+  if(n===6 && n>curStep) generateEmail();
+  if(n===7){
+    if(S.alreadySent) restoreSendUI();
+    else buildSendList();
+  }
+  if(n===8) buildResults();
+  document.querySelectorAll('.page').forEach((p,i)=>p.classList.toggle('active',i+1===n));
+  if(n > maxStep) maxStep = n;
+  for(let i=1;i<=8;i++){
+    const el=document.getElementById('si-'+i);
+    if(!el) continue;
+    el.classList.remove('active','done','locked');
+    if(i===n) el.classList.add('active');
+    else if(i<n) el.classList.add('done');
+  }
+  curStep=n;
+  window.scrollTo(0,0);
+}
+
+// ── MODES ─────────────────────────────────────────────────────────────
+function toggleMode(el){
+  const m=el.dataset.mode;
+  el.classList.toggle('sel');
+  S.modes=el.classList.contains('sel')?[...S.modes,m]:S.modes.filter(x=>x!==m);
+  updateMultiUI(); markDirty();
+}
+function updateMultiUI(){
+  const on=S.modes.includes('multi');
+  document.getElementById('legs-builder').style.display=on?'block':'none';
+  if(!on){S.legs=[];document.querySelectorAll('.leg-tag').forEach(t=>t.classList.remove('sel'));renderLegsPreview();}
+}
+function toggleLeg(el){
+  const l=el.dataset.leg; el.classList.toggle('sel');
+  S.legs=el.classList.contains('sel')?[...S.legs,l]:S.legs.filter(x=>x!==l);
+  renderLegsPreview(); markDirty();
+}
+function renderLegsPreview(){
+  const p=document.getElementById('legs-preview');
+  p.innerHTML=S.legs.length?S.legs.map((l,i)=>`<span class="leg-pill">${LEG_NAMES[l]||l}</span>${i<S.legs.length-1?'<span style="color:var(--muted)">+</span>':''}`).join(''):'';
+}
+
+// ── WAYPOINTS ─────────────────────────────────────────────────────────
+function addWp(v=''){S.waypoints.push(v);renderWps();markDirty();}
+function renderWps(){
+  document.getElementById('wp-list').innerHTML=S.waypoints.map((w,i)=>`
+    <div class="waypoint-row">
+      <input type="text" value="${w}" placeholder="Port, terminal..." oninput="S.waypoints[${i}]=this.value;markDirty()">
+      <button class="wp-del" onclick="S.waypoints.splice(${i},1);renderWps();markDirty()">×</button>
+    </div>`).join('');
+}
+
+// ── DOCUMENTS ─────────────────────────────────────────────────────────
+function addFiles(e,kind){
+  Array.from(e.target.files).forEach(f=>{
+    const entry={name:f.name,type:DOC_TYPES[0],kind,sim:false};
+    if(kind==='doc') S.docs.push(entry); else S.photos.push(entry);
+  });
+  e.target.value=''; renderDocs(); markDirty();
+}
+function handleDrop(e){
+  e.preventDefault(); e.currentTarget.classList.remove('drag');
+  Array.from(e.dataTransfer.files).forEach(f=>S.docs.push({name:f.name,type:DOC_TYPES[0],kind:'doc',sim:false}));
+  renderDocs(); markDirty();
+}
+function renderDocs(){
+  renderDocList('doc-list',S.docs,'doc');
+  renderDocList('photo-list',S.photos,'photo');
+}
+function renderDocList(cid,arr,kind){
+  const c=document.getElementById(cid);
+  if(!arr.length){c.innerHTML='';return;}
+  const ext=n=>(n.split('.').pop()||'').toLowerCase();
+  c.innerHTML=arr.map((d,i)=>`
+    <div class="doc-row">
+      <div class="doc-icon">${DOC_ICONS[ext(d.name)]||'📎'}</div>
+      <div class="doc-info">
+        <div class="doc-name">${d.name}</div>
+        ${kind==='doc'?`<select class="doc-type-sel" onchange="S.${kind==='doc'?'docs':'photos'}[${i}].type=this.value;markDirty()">${DOC_TYPES.map(t=>`<option${t===d.type?' selected':''}>${t}</option>`).join('')}</select>`:'<div style="font-size:11px;color:var(--muted)">Cargo Photo</div>'}
+      </div>
+      <button class="doc-del" onclick="S.${kind==='doc'?'docs':'photos'}.splice(${i},1);renderDocs();markDirty()">×</button>
+    </div>`).join('');
+}
+
+// ── AGENTS ────────────────────────────────────────────────────────────
+function initAgents(){
+  const fromC=document.getElementById('f-country-from').value;
+  const toC=document.getElementById('f-country-to').value;
+  const modes=S.modes;
+
+  // Rebuild AGENTS_DB dynamically from route countries
+  AGENTS_DB = buildAgentsDB(fromC, toC, modes);
+
+  // Auto-select all agents (up to 8)
+  S.agents = AGENTS_DB.map(a=>a.id).slice(0,8);
+
+  // Show info chip
+  const infoEl=document.getElementById('agent-autoinfo');
+  if(infoEl){
+    if(fromC||toC){
+      infoEl.textContent=`✦ Agents auto-selected for route: ${[fromC,toC].filter(Boolean).join(' → ')}`;
+      infoEl.style.display='block';
+    } else {
+      infoEl.style.display='none';
+    }
+  }
+
+  // Populate country filter
+  const cf=document.getElementById('agent-cf');
+  const countries=[...new Set(AGENTS_DB.map(a=>a.country))].sort();
+  cf.innerHTML='<option value="">All countries</option>'+countries.map(c=>`<option>${c}</option>`).join('');
+
+  // Update platform count — save into S so it stays consistent on steps 7 and 8
+  S.platCount = 10 + Math.floor(Math.random()*10);
+  document.getElementById('plat-count').textContent=`● ${S.platCount} agents for this route`;
+  filterAgents();
+}
+
+function filterAgents(){
+  const q=(document.getElementById('agent-q').value||'').toLowerCase();
+  const cf=document.getElementById('agent-cf').value;
+  const all=[...AGENTS_DB,...S.customAgents];
+  const filtered=all.filter(a=>{
+    const mq=!q||a.name.toLowerCase().includes(q)||(a.email||'').includes(q)||a.country.toLowerCase().includes(q);
+    const mc=!cf||a.country===cf;
+    return mq&&mc;
+  });
+  renderAgents(filtered);
+}
+
+function renderAgents(list){
+  const grid=document.getElementById('agents-grid');
+  grid.innerHTML=list.map(a=>`
+    <div class="agent-card${S.agents.includes(a.id)?' sel':''}" id="ac-${a.id}" onclick="toggleAgent(${a.id})">
+      <div class="agent-ck">✓</div>
+      <div class="agent-name">${a.name}${a.isCustom?' <span style="font-size:10px;color:var(--muted)">(added)</span>':''}</div>
+      <div class="agent-country">${a.country}${a.city?' · '+a.city:''}</div>
+      ${a.email?`<div style="font-size:11px;color:var(--muted);margin-bottom:5px">${a.email}</div>`:''}
+      <div class="agent-pills">${(a.modes||[]).map(m=>`<span class="ap">${MODE_NAMES[m]||m}</span>`).join('')}</div>
+    </div>`).join('');
+  document.getElementById('sel-count').textContent=`Selected: ${S.agents.length}`;
+}
+
+function toggleAgent(id){
+  const i=S.agents.indexOf(id);
+  if(i>=0) S.agents.splice(i,1); else S.agents.push(id);
+  const c=document.getElementById('ac-'+id);
+  if(c) c.classList.toggle('sel',S.agents.includes(id));
+  document.getElementById('sel-count').textContent=`Selected: ${S.agents.length}`;
+  markDirty();
+}
+
+function openAddAgent(){ document.getElementById('modal-add').classList.add('show'); }
+function closeModal(){ document.getElementById('modal-add').classList.remove('show'); }
+function confirmAddAgent(){
+  const name=document.getElementById('na-name').value.trim()||'New Agent';
+  const email=document.getElementById('na-email').value.trim();
+  const country=document.getElementById('na-country').value||'Other';
+  if(!email){toast('Please enter email');return;}
+  const id=2000+S.customAgents.length+1;
+  S.customAgents.push({id,name,email,country,city:'',modes:[],isCustom:true});
+  S.agents.push(id);
+  closeModal();
+  filterAgents();
+  markDirty();
+  toast(`✓ ${name} added`);
+}
+
+// ── EMAIL ─────────────────────────────────────────────────────────────
+async function generateEmail(){
+  document.getElementById('em-loading').style.display='flex';
+  document.getElementById('em-content').style.display='none';
+  document.getElementById('btn-to7').disabled=true;
+
+  const rfq=document.getElementById('rfq-number').value||'RFQ';
+  const modes=S.modes.map(m=>MODE_NAMES[m]||m).join(', ')||'transport';
+  const legs=S.legs.map(l=>LEG_NAMES[l]||l).join(' + ');
+  const from=document.getElementById('f-origin').value||document.getElementById('f-country-from').value||'—';
+  const to=document.getElementById('f-dest').value||document.getElementById('f-country-to').value||'—';
+  const wps=S.waypoints.filter(Boolean);
+  const inco=document.getElementById('f-inco').value;
+  const date=document.getElementById('f-date').value||'to be confirmed';
+  const cargo=document.getElementById('f-cargo').value||'cargo';
+  const hs=document.getElementById('f-hs').value;
+  const weight=document.getElementById('f-weight').value;
+  const vol=document.getElementById('f-vol').value;
+  const pcs=document.getElementById('f-pcs').value;
+  const val=document.getElementById('f-val').value;
+  const curr=document.getElementById('f-curr')?document.getElementById('f-curr').value||'USD':'USD';
+  const special=document.getElementById('f-special').value;
+  const svcs=getSelSvcs();
+  const notes=document.getElementById('f-notes').value;
+  const hasDocs=S.docs.length>0;
+
+  const prompt=`You are a manager at an international freight forwarding company. Write a professional rate request letter (RFQ) for a partner agent.
+
+RFQ No.: ${rfq}
+Mode of transport: ${modes}${legs?' (legs: '+legs+')':''}
+Route: ${from} → ${to}${wps.length?' transit via: '+wps.join(', '):''}
+Incoterms: ${inco||'not specified'}
+Cargo ready date: ${date}
+Cargo: ${cargo}${hs?' (HS: '+hs+')':''}
+Weight: ${weight||'—'} kg / Volume: ${vol||'—'} m³ / Packages: ${pcs||'—'}
+Value: ${val||'—'} ${curr}
+Special requirements: ${special||'none'}
+Additional services: ${svcs}
+${notes?'Notes: '+notes:''}
+
+Requirements: professional business English, no personal salutation, include all cargo parameters, request freight rate breakdown + transit time + carrier name + rate validity period. 220–260 words. Letter text only, no markdown.`;
+
+  let text='';
+  try{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:prompt}]})});
+    const d=await r.json();
+    text=d.content.map(c=>c.text||'').join('');
+  }catch(e){
+    text=`Dear Colleagues,\n\nWe hereby submit a rate request for the transportation of cargo (${rfq}).\n\nMode of transport: ${modes}${legs?' / legs: '+legs:''}\nRoute: ${from} → ${to}${wps.length?'\nTransit via: '+wps.join(', '):''}\nIncoterms: ${inco||'—'}\nCargo ready date: ${date}\n\nCargo: ${cargo}${hs?' (HS '+hs+')':''}\nWeight: ${weight||'—'} kg / Volume: ${vol||'—'} m³ / Packages: ${pcs||'—'}\nDeclared value: ${val||'—'} ${curr}\nSpecial requirements: ${special||'none'}\n\nAdditional services: ${svcs}\n\n${notes}\n\nPlease provide: freight rate with full breakdown, transit time, carrier name, rate validity period and payment terms.\n\nWe look forward to your response within 2 business days.\n\nKind regards,\nInternational Logistics Department`;
+  }
+
+  const usePlat=document.getElementById('use-plat').checked;
+  document.getElementById('em-to').textContent=`${S.agents.length} agents from database${usePlat?' + platform agents (anonymous)':''}`;
+  document.getElementById('em-subj').textContent=`Rate Request (RFQ) — ${cargo} — ${from} → ${to} [${rfq}]`;
+  document.getElementById('em-rfq').textContent=rfq;
+  document.getElementById('em-body').textContent=text;
+  document.getElementById('em-loading').style.display='none';
+  document.getElementById('em-content').style.display='block';
+  document.getElementById('btn-to7').disabled=false;
+}
+
+// ── SEND ──────────────────────────────────────────────────────────────
+function buildSendList(){
+  const allA=[...AGENTS_DB,...S.customAgents];
+  // If sentList is empty but agents exist, build from current agents
+  if(!S.sentList.length && S.agents.length){
+    S.sentList=S.agents.map(id=>allA.find(a=>a.id===id)).filter(Boolean);
+  }
+  const usePlat=document.getElementById('use-plat').checked;
+  // Use the count fixed at step 5 — don't re-randomise
+  if(!usePlat) S.platCount=0;
+  const pc=S.platCount;
+  const totalStr=usePlat?`${S.sentList.length} from database + ${pc} from platform = <strong>${S.sentList.length+pc} letters</strong>`:`<strong>${S.sentList.length} letters</strong> agents from database`;
+  document.getElementById('send-info').innerHTML=`Ready to send: ${totalStr}.`;
+  document.getElementById('send-rows').innerHTML=[
+    ...S.sentList.map(a=>`
+    <div class="send-row pending" id="sr-${a.id}">
+      <div class="sdot"></div>
+      <div style="flex:1"><strong>${a.name}</strong> <span style="font-size:12px;color:var(--muted)">${a.email||''} · ${a.country}</span></div>
+      <div class="stag" id="st-${a.id}">Pending</div>
+    </div>`),
+    ...(usePlat?[`<div class="send-row pending" id="sr-plat"><div class="sdot"></div><div style="flex:1"><strong>CargoIntegrator Platform Agents</strong> <span style="font-size:12px;color:var(--muted)">${pc} agents · anonymous</span></div><div class="stag" id="st-plat">Pending</div></div>`]:[])
+  ].join('');
+  document.getElementById('btn-send').style.display='inline-flex';
+  document.getElementById('btn-to8').style.display='none';
+  S.responses=[];
+  S.alreadySent=false;
+}
+
+function restoreSendUI(){
+  // Already sent — show completed state without resetting
+  const allA=[...AGENTS_DB,...S.customAgents];
+  const usePlat=document.getElementById('use-plat').checked;
+  const pc=S.platCount||0;
+  const totalStr=usePlat?`${S.sentList.length} from database + ${pc} from platform = <strong>${S.sentList.length+pc} letters</strong>`:`<strong>${S.sentList.length} letters</strong> agents from database`;
+  document.getElementById('send-info').innerHTML=`Sent: ${totalStr}.`;
+  document.getElementById('send-rows').innerHTML=[
+    ...S.sentList.map(a=>`
+    <div class="send-row sent" id="sr-${a.id}">
+      <div class="sdot"></div>
+      <div style="flex:1"><strong>${a.name}</strong> <span style="font-size:12px;color:var(--muted)">${a.email||''} · ${a.country}</span></div>
+      <div class="stag sent">✓ Sent</div>
+    </div>`),
+    ...(usePlat?[`<div class="send-row sent" id="sr-plat"><div class="sdot"></div><div style="flex:1"><strong>CargoIntegrator Platform Agents</strong> <span style="font-size:12px;color:var(--muted)">${pc} agents · anonymous</span></div><div class="stag sent">✓ Sent</div></div>`]:[])
+  ].join('');
+  document.getElementById('btn-send').style.display='none';
+  document.getElementById('btn-to8').style.display='inline-flex';
+}
+
+async function sendAll(){
+  const btn=document.getElementById('btn-send'); btn.disabled=true;
+  const usePlat=document.getElementById('use-plat').checked;
+  const ids=[...S.sentList.map(a=>a.id),...(usePlat?['plat']:[])];
+  for(const id of ids){
+    const sr=document.getElementById('sr-'+id), st=document.getElementById('st-'+id);
+    if(!sr) continue;
+    sr.classList.remove('pending'); sr.classList.add('sending'); st.textContent='Sending...';
+    await delay(400+Math.random()*500);
+    sr.classList.remove('sending'); sr.classList.add('sent'); st.textContent='✓ Sent';
+  }
+  btn.style.display='none';
+  document.getElementById('btn-to8').style.display='inline-flex';
+  S.alreadySent=true;
+  genResponses();
+}
+
+function genResponses(){
+  const CARR_SEA=['COSCO','Maersk','MSC','Evergreen','Hapag-Lloyd','CMA CGM','ONE','Yang Ming'];
+  const CARR_AIR=['Lufthansa Cargo','Air China Cargo','Emirates SkyCargo','FedEx','DHL Express','Cargolux','AirBridgeCargo'];
+  const CARR_RAIL=['RZD / FESCO','TransContainer','UTLC ERA','Gefco Rail','DB Cargo'];
+  const CARR_ROAD=['DHL Freight','DSV Road','DB Schenker','Kuehne+Nagel','XPO Logistics'];
+  const NOTES_SEA=['Including THC and BAF','PSS surcharge +$150','30% prepayment required','Direct service, no transshipment','Rate valid 7 days','Including B/L and documentation'];
+  const NOTES_AIR=['Including fuel surcharge','Express delivery available','Charter available on request','Rate per gross kg','Including handling fee'];
+  const NOTES_RAIL=['Including terminal handling','Groupage wagon / container','Rate to destination station','Transit time excludes customs'];
+  const NOTES_ROAD=['All-inclusive rate','Dedicated truck','Door-to-door delivery','FTL rate'];
+
+  const modes=S.modes;
+  const legs=S.legs;
+  const [tMin,tMax]=getTransitRange(modes,legs);
+
+  let priceMin=1500,priceMax=5000;
+  if(modes.includes('air')){priceMin=800;priceMax=3500;}
+  else if(modes.includes('rail')){priceMin=1200;priceMax=3000;}
+  else if(modes.includes('road-ftl')||modes.includes('road-ltl')){priceMin=800;priceMax=2500;}
+  else if(modes.includes('multi')){priceMin=2000;priceMax=6000;}
+
+  let carrPool=CARR_SEA, notesPool=NOTES_SEA;
+  if(modes.includes('air')){carrPool=CARR_AIR;notesPool=NOTES_AIR;}
+  else if(modes.includes('rail')){carrPool=CARR_RAIL;notesPool=NOTES_RAIL;}
+  else if(modes.includes('road-ftl')||modes.includes('road-ltl')){carrPool=CARR_ROAD;notesPool=NOTES_ROAD;}
+
+  S.responses=S.sentList.map(a=>{
+    if(Math.random()<0.7){
+      const transit=Math.round(tMin+(tMax-tMin)*Math.random());
+      return{id:a.id,name:a.name,country:a.country,email:a.email||'',isPlatform:false,received:true,
+        price:Math.round((priceMin+Math.random()*(priceMax-priceMin))/50)*50,
+        transit,
+        carrier:carrPool[Math.floor(Math.random()*carrPool.length)],
+        note:notesPool[Math.floor(Math.random()*notesPool.length)]};
+    }
+    return{id:a.id,name:a.name,country:a.country,email:a.email||'',isPlatform:false,received:false};
+  });
+
+  if(document.getElementById('use-plat').checked){
+    const n=S.platCount||4;
+    for(let i=0;i<n;i++){
+      const transit=Math.round(tMin+(tMax-tMin)*Math.random());
+      S.responses.push({id:'p'+i,name:'Platform Agent #'+(i+1),country:'Hidden',isPlatform:true,received:true,
+        price:Math.round((priceMin+Math.random()*(priceMax-priceMin))/50)*50,
+        transit,
+        carrier:carrPool[Math.floor(Math.random()*carrPool.length)],
+        note:'Anonymous offer'});
+    }
+  }
+}
+
+// ── RESULTS ───────────────────────────────────────────────────────────
+function buildResults(){ updateStats(); renderTable(); }
+
+function updateStats(){
+  const totalSent=S.sentList.length+(S.platCount||0);
+  const ans=S.responses.filter(r=>r.received).length;
+  const pend=S.responses.filter(r=>!r.received).length;
+  document.getElementById('st-s').textContent=totalSent;
+  document.getElementById('st-a').textContent=ans;
+  document.getElementById('st-p').textContent=totalSent-ans;
+  document.getElementById('st-r').textContent=totalSent?Math.round(ans/totalSent*100)+'%':'0%';
+}
+
+function renderTable(){
+  const ans=S.responses.filter(r=>r.received);
+  const best=ans.sort((a,b)=>(a.price+a.transit*35)-(b.price+b.transit*35))[0]?.id;
+  document.getElementById('res-body').innerHTML=S.responses.map(r=>{
+    if(!r.received) return`<tr><td><strong>${r.name}</strong></td><td style="font-size:12px">${r.country}</td><td colspan="3" style="color:var(--muted);font-style:italic;font-size:12px">No response</td><td>—</td><td><span class="badge b-wait">Pending</span></td></tr>`;
+    const isBest=r.id===best;
+    return`<tr class="${isBest?'best-r':''} ${r.isPlatform?'plat-r':''}">
+      <td><strong>${r.name}</strong></td>
+      <td style="font-size:12px">${r.isPlatform?'<span style="color:var(--accent)">🔒 Hidden</span>':r.country}</td>
+      <td><span class="price-big">$${r.price.toLocaleString()}</span></td>
+      <td>${r.transit} days</td>
+      <td style="font-size:12px">${r.carrier}</td>
+      <td style="font-size:12px;max-width:150px">${r.note}</td>
+      <td><span class="badge ${isBest?'b-best':r.price<3500?'b-good':'b-avg'}">${isBest?'★ Best':r.price<3500?'Good':'Average'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function addSimResp(){
+  const p=S.responses.filter(r=>!r.received);
+  if(!p.length){toast('All agents replied!');return;}
+  const r=p[0]; r.received=true;
+  r.price=Math.round((2200+Math.random()*3500)/50)*50;
+  r.transit=Math.round(18+Math.random()*28);
+  r.carrier=['COSCO','Maersk','MSC'][Math.floor(Math.random()*3)];
+  r.note='Ready to confirm slots';
+  updateStats(); renderTable();
+  toast('✓ New response from '+r.name);
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────
+// ── MULTISELECT SERVICES ──────────────────────────────────────────────
+let svcOpen = false;
+function toggleSvcDropdown(e){
+  e.stopPropagation();
+  svcOpen = !svcOpen;
+  const dd = document.getElementById('svc-dropdown');
+  const box = document.getElementById('svc-box');
+  const arr = document.getElementById('svc-arrow');
+  dd.style.display = svcOpen ? 'block' : 'none';
+  box.classList.toggle('open', svcOpen);
+  arr.classList.toggle('open', svcOpen);
+}
+function toggleSvc(el){
+  el.classList.toggle('sel');
+  renderSvcChips();
+  markDirty();
+}
+function renderSvcChips(){
+  const sel = [...document.querySelectorAll('#svc-dropdown .multisel-opt.sel')].map(o=>o.dataset.val);
+  const chips = document.getElementById('svc-chips');
+  if(!sel.length){
+    chips.innerHTML = '<span class="multisel-placeholder">Select services...</span>';
+  } else {
+    chips.innerHTML = sel.map(v=>`<span class="multisel-chip">${v}<span onclick="removeSvc('${v}',event)" style="cursor:pointer;opacity:.6;font-size:11px;margin-left:2px">×</span></span>`).join('');
+  }
+}
+function removeSvc(val, e){
+  e.stopPropagation();
+  const opt = document.querySelector(`#svc-dropdown .multisel-opt[data-val="${val}"]`);
+  if(opt) opt.classList.remove('sel');
+  renderSvcChips(); markDirty();
+}
+function getSelSvcs(){
+  return [...document.querySelectorAll('#svc-dropdown .multisel-opt.sel')].map(o=>o.dataset.val).join(', ') || 'none';
+}
+document.addEventListener('click', ()=>{ if(svcOpen){ svcOpen=false; document.getElementById('svc-dropdown').style.display='none'; document.getElementById('svc-box').classList.remove('open'); document.getElementById('svc-arrow').classList.remove('open'); }});
+
+function autoRfq(){
+  const now=new Date();
+  const y=now.getFullYear(), m=String(now.getMonth()+1).padStart(2,'0'), d=String(now.getDate()).padStart(2,'0');
+  const n=String(Math.floor(Math.random()*900)+100);
+  document.getElementById('rfq-number').value=`RFQ-${y}${m}${d}-${n}`;
+  updateRfqChip(); markDirty();
+}
+function onRfqInput(){ updateRfqChip(); markDirty(); }
+function updateRfqChip(){
+  const v=document.getElementById('rfq-number').value;
+  const chip=document.getElementById('rfq-chip');
+  chip.textContent=v; chip.style.display=v?'inline-block':'none';
+}
+function toast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg;
+  t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2400);
+}
+function delay(ms){return new Promise(r=>setTimeout(r,ms));}
+
+function resetAll(){
+  maxStep=1;
+  S={modes:[],legs:[],agents:[],waypoints:[],docs:[],photos:[],customAgents:[],sentList:[],responses:[],platCount:0,alreadySent:false,dirty:false};
+  document.querySelectorAll('input:not([type=file]):not([type=checkbox]),textarea').forEach(el=>el.value='');
+  document.querySelectorAll('select').forEach(el=>el.selectedIndex=0);
+  document.querySelectorAll('.tag.sel,.leg-tag.sel').forEach(el=>el.classList.remove('sel'));
+  document.querySelectorAll('.multisel-opt.sel').forEach(el=>el.classList.remove('sel'));
+  renderSvcChips();
+  document.getElementById('use-plat').checked=false;
+  document.getElementById('legs-builder').style.display='none';
+  document.getElementById('wp-list').innerHTML='';
+  renderDocs(); updateRfqChip();
+  document.getElementById('dirty-dot').classList.remove('show');
+  goStep(1); autoRfq();
+  initDatePickers();
+}
+
+// ── MULTISELECT ───────────────────────────────────────────────────────
+function toggleSvcDropdown(e){
+  e.stopPropagation();
+  const dd=document.getElementById('svc-dropdown');
+  const box=document.getElementById('svc-box');
+  const arrow=document.getElementById('svc-arrow');
+  const isOpen=dd.style.display!=='none';
+  dd.style.display=isOpen?'none':'block';
+  box.classList.toggle('open',!isOpen);
+  arrow.classList.toggle('open',!isOpen);
+}
+
+function toggleSvc(el){
+  el.classList.toggle('sel');
+  renderSvcChips();
+  markDirty();
+}
+
+function getSelSvcs(){
+  return [...document.querySelectorAll('.multisel-opt.sel')].map(el=>el.dataset.val);
+}
+
+function renderSvcChips(){
+  const vals=getSelSvcs();
+  const chips=document.getElementById('svc-chips');
+  if(!vals.length){
+    chips.innerHTML='<span class="multisel-placeholder">Select services...</span>';
+  } else {
+    chips.innerHTML=vals.map(v=>`<span class="multisel-chip">${v}<span class="chip-del" onclick="removeSvc(event,'${v}')">×</span></span>`).join('');
+  }
+}
+
+function removeSvc(e,val){
+  e.stopPropagation();
+  document.querySelectorAll('.multisel-opt').forEach(el=>{if(el.dataset.val===val) el.classList.remove('sel');});
+  renderSvcChips(); markDirty();
+}
+
+document.addEventListener('click',function(e){
+  if(!e.target.closest('#svc-wrap')){
+    const dd=document.getElementById('svc-dropdown');
+    if(dd) dd.style.display='none';
+    const box=document.getElementById('svc-box');
+    if(box) box.classList.remove('open');
+    const arrow=document.getElementById('svc-arrow');
+    if(arrow) arrow.classList.remove('open');
+  }
+});
+
+// ── CUSTOM DATE PICKER ────────────────────────────────────────────────
+const MONTHS_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function buildDatePicker(wrapperId, hiddenId, defaultDate){
+  const wrap = document.getElementById(wrapperId);
+  const hidden = document.getElementById(hiddenId);
+  if(!wrap) return;
+
+  const now = defaultDate ? new Date(defaultDate+'T00:00:00') : new Date();
+  const curDay = defaultDate ? now.getDate() : '';
+  const curMon = defaultDate ? now.getMonth()+1 : '';
+  const curYear = defaultDate ? now.getFullYear() : '';
+
+  // Day select
+  const dayEl = document.createElement('select');
+  dayEl.innerHTML = '<option value="">Day</option>' +
+    Array.from({length:31},(_,i)=>`<option value="${i+1}"${curDay===i+1?' selected':''}>${i+1}</option>`).join('');
+
+  // Month select
+  const monEl = document.createElement('select');
+  monEl.style.flex='2';
+  monEl.innerHTML = '<option value="">Month</option>' +
+    MONTHS_EN.map((m,i)=>`<option value="${i+1}"${curMon===i+1?' selected':''}>${m}</option>`).join('');
+
+  // Year select
+  const yearEl = document.createElement('select');
+  const thisYear = new Date().getFullYear();
+  yearEl.innerHTML = '<option value="">Year</option>' +
+    Array.from({length:6},(_,i)=>thisYear+i).map(y=>`<option value="${y}"${curYear===y?' selected':''}>${y}</option>`).join('');
+
+  function sync(){
+    const d=dayEl.value, m=monEl.value, y=yearEl.value;
+    if(d&&m&&y){
+      const mm=String(m).padStart(2,'0'), dd=String(d).padStart(2,'0');
+      hidden.value=`${y}-${mm}-${dd}`;
+    } else {
+      hidden.value='';
+    }
+    markDirty();
+  }
+
+  dayEl.addEventListener('change', sync);
+  monEl.addEventListener('change', sync);
+  yearEl.addEventListener('change', sync);
+
+  wrap.innerHTML='';
+  wrap.appendChild(dayEl);
+  wrap.appendChild(monEl);
+  wrap.appendChild(yearEl);
+}
+
+function initDatePickers(){
+  const readyDate = document.getElementById('f-date').value;
+  const deadlineDate = document.getElementById('f-deadline').value;
+  // Default: ready date = today + 14 days
+  const def = new Date(Date.now()+14*864e5).toISOString().split('T')[0];
+  buildDatePicker('dp-date-wrap','f-date', readyDate||def);
+  if(!readyDate && !document.getElementById('f-date').value){
+    document.getElementById('f-date').value = def;
+  }
+  buildDatePicker('dp-deadline-wrap','f-deadline', deadlineDate||'');
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────
+autoRfq();
+initDatePickers();
+loadDraft();
+</script>
+</body>
+</html>
+
